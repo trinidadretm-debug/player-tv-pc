@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>PlayerTvPC_Setup_v$(Version)</AssemblyName>
+    <ApplicationIcon>..\..\Assets\setup_icon.ico</ApplicationIcon>
+    <RestorePackagesPath>..\..\.nuget</RestorePackagesPath>
+    <PublishSingleFile>true</PublishSingleFile>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <Product>Player TV PC Setup</Product>
+    <Company>Player TV PC</Company>
+    <Description>Instalador oficial de Player TV PC</Description>
+    <Copyright>Copyright © 2026 Player TV PC</Copyright>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="pkg_payload.zip" />
+    <Resource Include="..\..\Assets\app_icon.ico" Link="app_icon.ico" />
+    <Resource Include="..\..\Assets\app_icon.png" Link="app_icon.png" />
+    <Resource Include="..\..\Assets\setup_icon.ico" Link="setup_icon.ico" />
+  </ItemGroup>
+</Project>

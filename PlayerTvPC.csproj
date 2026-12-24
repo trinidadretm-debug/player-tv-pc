@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PlayerTvPC</RootNamespace>
+    <AssemblyName>PlayerTvPC</AssemblyName>
+    <ApplicationTitle>Player TV PC — Guía EPG Avanzada</ApplicationTitle>
+    <ApplicationIcon>Assets\app_icon.ico</ApplicationIcon>
+    <Product>Player TV PC</Product>
+    <Company>Player TV PC</Company>
+    <Description>Reproductor Multimedia Avanzado de TV en Vivo EPG, Radio FM/Online, Música MP3 y Vídeos</Description>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory).nuget</RestorePackagesPath>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="scratch\**" />
+    <Page Remove="scratch\**" />
+    <ApplicationDefinition Remove="scratch\**" />
+    <None Remove="scratch\**" />
+    <EmbeddedResource Remove="scratch\**" />
+    <Compile Remove="Installer\**" />
+    <Page Remove="Installer\**" />
+    <ApplicationDefinition Remove="Installer\**" />
+    <None Remove="Installer\**" />
+    <EmbeddedResource Remove="Installer\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app_icon.ico" />
+    <Resource Include="Assets\app_icon.png" />
+    <None Update="Assets\app_icon.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Assets\app_icon.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="iptv_Global.m3u">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="radios_rd-logo.m3u">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LibVLCSharp" Version="3.10.1" />
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.10.1" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23.1" />
+
+    <PackageReference Include="NUnit" Version="4.2.2" />
+  </ItemGroup>
+
+</Project>

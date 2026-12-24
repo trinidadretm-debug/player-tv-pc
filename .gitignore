@@ -1,0 +1,32 @@
+# Compilación
+bin/
+obj/
+Output_Installer/
+Installer/Setup/pkg_payload.zip
+/PlayerTvPC.dll
+/PlayerTvPC.exe
+
+# Entorno local
+.dotnet*/
+.nuget/
+.vs/
+.vscode/
+.agents/
+scratch/
+*.user
+*.log
+*.bak
+
+# Claves y certificados: nunca al repositorio
+*.pfx
+*.cer
+*.snk
+*tmdb_api_key*
+Instalar_Certificado_En_Windows.bat
+Retirar_Certificado_Antiguo.bat
+
+# Prototipo y documentos antiguos
+/app.js
+/epg-data.js
+/styles.css
+/docs/*.md

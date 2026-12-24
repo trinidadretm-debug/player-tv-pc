@@ -1,0 +1,9 @@
+<Project>
+  <!-- Una sola versión para la app, el instalador y el desinstalador: la sube Installer\build_installer.ps1 en cada compilación -->
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)version.txt')">
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)version.txt').Trim())</Version>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>
