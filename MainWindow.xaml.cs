@@ -5434,6 +5434,7 @@ namespace PlayerTvPC
                                 }
                                 double ratio = (double)currentTimeMs / totalTimeMs;
                                 SliderMusicProgress.Value = Math.Clamp(ratio * SliderMusicProgress.Maximum, 0, SliderMusicProgress.Maximum);
+                                TrackMusicPlay(currentTimeMs, totalTimeMs);
                                 TxtMusicTimeCurrent.Text = FormatVideoTime(currentTimeMs);
                                 TxtMusicTimeTotal.Text = FormatVideoTime(totalTimeMs);
                             }
@@ -5861,6 +5862,8 @@ namespace PlayerTvPC
                 LoadMusicFavorites();
                 SyncFavoritesState();
                 InitMusicPlaylists();
+                RefreshMusicMixes();
+                _ = LoadMusicAddedDatesAsync();
                 if (LstFavoriteTracksView != null)
                 {
                     LstFavoriteTracksView.ItemsSource = _favoriteTracksList;
@@ -5880,14 +5883,20 @@ namespace PlayerTvPC
 
         private void SwitchMusicView(string targetView)
         {
-            if (targetView != "detail")
+            if (targetView is not ("detail" or "queue"))
             {
                 _previousMusicView = targetView;
             }
             _activeMusicView = targetView;
 
             ViewMusicHome.Visibility = targetView == "home" ? Visibility.Visible : Visibility.Collapsed;
-            if (targetView == "home") UpdateRecentAlbums();
+            if (targetView == "home")
+            {
+                UpdateRecentAlbums();
+                RefreshMusicMixes();
+            }
+            ViewMusicQueue.Visibility = targetView == "queue" ? Visibility.Visible : Visibility.Collapsed;
+            if (targetView == "queue") RefreshMusicQueue();
             ViewMusicAlbums.Visibility = targetView == "albums" ? Visibility.Visible : Visibility.Collapsed;
             ViewMusicArtists.Visibility = targetView == "artists" ? Visibility.Visible : Visibility.Collapsed;
             ViewMusicTracks.Visibility = targetView == "tracks" ? Visibility.Visible : Visibility.Collapsed;
@@ -6741,9 +6750,12 @@ namespace PlayerTvPC
             }
         }
 
-        private void PlayMusicTrack(MusicTrack? track)
+        private void PlayMusicTrack(MusicTrack? track, bool fromUpNext = false)
         {
             if (track == null || _libVLC == null || _musicMediaPlayer == null) return;
+            _playingFromUpNext = fromUpNext;
+            _musicPlayStartTicks = Environment.TickCount64;
+            _musicPlayCounted = false;
             if (!File.Exists(track.FilePath))
             {
                 TxtPlayerTrackTitle.Text = "Archivo no encontrado";
@@ -6761,6 +6773,7 @@ namespace PlayerTvPC
             }
 
             _currentMusicTrack = track;
+            RefreshMusicQueue();
             _currentMusicTrack.IsActive = true;
             _currentMusicTrack.IsPlaying = true;
             TxtPlayerTrackTitle.Text = track.Title;
@@ -6823,8 +6836,8 @@ namespace PlayerTvPC
                 {
                     if (_currentMusicTrack != null && _musicMediaPlayer.State is (VLCState.Ended or VLCState.Error))
                     {
-                        // VLC no reanuda un medio terminado: hay que abrirlo de nuevo
-                        PlayMusicTrack(_currentMusicTrack);
+                        // VLC no reanuda un medio terminado: se sigue con la cola o se abre de nuevo
+                        if (!PlayNextFromUpNext()) PlayMusicTrack(_currentMusicTrack, _playingFromUpNext);
                         return;
                     }
                     _musicMediaPlayer.Play();
@@ -6850,6 +6863,13 @@ namespace PlayerTvPC
             if (_musicMediaPlayer != null && _musicMediaPlayer.Time > 3000)
             {
                 _musicMediaPlayer.Time = 0;
+                return;
+            }
+
+            // Desde una canción de la cola se vuelve a la de la lista que sonaba antes
+            if (_playingFromUpNext && _currentQueueIndex >= 0 && _currentQueueIndex < _currentMusicQueue.Count)
+            {
+                PlayMusicTrack(_currentMusicQueue[_currentQueueIndex]);
                 return;
             }
 
@@ -6882,6 +6902,7 @@ namespace PlayerTvPC
         /// <returns>false si la cola terminó y no hay siguiente</returns>
         private bool PlayNextMusicTrack()
         {
+            if (PlayNextFromUpNext()) return true;
             if (_currentMusicQueue.Count == 0) return false;
 
             if (_isMusicShuffle && _currentMusicQueue.Count > 1)
@@ -6920,7 +6941,8 @@ namespace PlayerTvPC
             _musicConsecutiveFailures++;
             _isMusicPlaying = false;
             TxtMusicPlayPauseIcon.Text = "▶";
-            if (_currentMusicQueue.Count <= 1 || _musicConsecutiveFailures >= Math.Min(_currentMusicQueue.Count, 20)) return;
+            int pending = _currentMusicQueue.Count + _upNext.Count;
+            if (pending <= 1 || _musicConsecutiveFailures >= Math.Min(pending, 20)) return;
 
             var trackAtFailure = _currentMusicTrack;
             var queueAtFailure = _currentMusicQueue;
@@ -6939,7 +6961,7 @@ namespace PlayerTvPC
         {
             if (_musicRepeatMode == 2 && _currentMusicTrack != null)
             {
-                PlayMusicTrack(_currentMusicTrack);
+                PlayMusicTrack(_currentMusicTrack, _playingFromUpNext);
             }
             else if (!PlayNextMusicTrack())
             {
@@ -6979,6 +7001,7 @@ namespace PlayerTvPC
         {
             _isMusicShuffle = !_isMusicShuffle;
             _shuffleSourceQueue = null; // el orden se rehace desde la canción actual
+            RefreshMusicQueue();
             TxtMusicShuffleIcon.Foreground = _isMusicShuffle
                 ? new SolidColorBrush(Color.FromRgb(0x1D, 0xB9, 0x54))
                 : (SolidColorBrush)FindResource("TextMutedBrush");

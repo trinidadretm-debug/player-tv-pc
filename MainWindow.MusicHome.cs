@@ -85,6 +85,7 @@ namespace PlayerTvPC
             PnlHomeSearchHeader.Visibility = Visibility.Collapsed;
             SetHomeSectionVisibility(_allMusicAlbums.Count > 0, _allMusicArtists.Count > 0, _allMusicTracks.Count > 0);
             UpdateRecentAlbums();
+            RefreshMusicMixes();
             ViewMusicHome.ScrollToTop();
         }
 
@@ -106,6 +107,7 @@ namespace PlayerTvPC
             PnlHomeHero.Visibility = Visibility.Collapsed;
             PnlHomeQuick.Visibility = Visibility.Collapsed;
             PnlHomeRecent.Visibility = Visibility.Collapsed;
+            PnlHomeMixes.Visibility = Visibility.Collapsed;
             PnlHomeSearchHeader.Visibility = Visibility.Visible;
             SetHomeSectionVisibility(albums.Count > 0, artists.Count > 0, tracks.Count > 0);
             ViewMusicHome.ScrollToTop();

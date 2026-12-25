@@ -238,6 +238,8 @@ namespace PlayerTvPC
 
         private bool HandleMusicRemoteNavigation(Key key)
         {
+            if (_activeMusicView == "queue") return HandleQueueRemoteNavigation(key);
+
             // Volver (Esc) en un álbum o artista recorre el mismo camino que el botón de la pantalla
             if (key == Key.Escape && _activeMusicView == "detail")
             {
@@ -311,6 +313,11 @@ namespace PlayerTvPC
                 {
                     _remoteMenuItems.Add(("💿 Ir al álbum que suena", GoToCurrentTrackAlbum));
                 }
+                if (ActiveMusicTrackList()?.SelectedItem is MusicTrack selected)
+                {
+                    _remoteMenuItems.Add(("＋ Añadir la elegida a la cola", () => EnqueueTracks(new[] { selected }, next: false)));
+                }
+                _remoteMenuItems.Add(("📑 Música: ver la cola", () => { if (_activeMusicView != "queue") ToggleMusicQueueView(); }));
                 _remoteMenuItems.Add(("🏠 Música: inicio", () => SwitchMusicView("home")));
                 _remoteMenuItems.Add(("🎵 Música: canciones", () => SwitchMusicView("tracks")));
                 _remoteMenuItems.Add(("📁 Música: carpetas", () => SwitchMusicView("folders")));

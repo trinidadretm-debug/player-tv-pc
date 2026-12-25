@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.1.5
+
+**Música**
+- Nuevo: cola de reproducción. Con clic derecho en una canción, álbum, artista, carpeta o mezcla puedes ponerla a continuación o añadirla a la cola. Suena antes de seguir con lo que tenías puesto.
+- Nuevo: vista de la cola (botón junto al volumen) para ver lo que viene, cambiar el orden, quitar canciones o vaciarla.
+- Nuevo: «Mezclas para ti» en Inicio, listas que se rellenan solas: «Más escuchadas», «Añadidas hace poco» y «Hace tiempo que no escuchas».
+- La cola también se maneja con el mando.
+
 ## 1.1.4
 
 **Video**

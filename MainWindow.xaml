@@ -1307,7 +1307,7 @@
         <!-- ====================================================================
              8. CAPA MAESTRA: MODO MÚSICA MP3 (BIBLIOTECA LOCAL ESTILO SPOTIFY)
              ==================================================================== -->
-        <Grid x:Name="MusicMasterLayer" Margin="16,12,16,12" Background="#07090E" Visibility="Collapsed">
+        <Grid x:Name="MusicMasterLayer" Margin="16,12,16,12" Background="#07090E" Visibility="Collapsed" PreviewMouseRightButtonUp="MusicMasterLayer_PreviewMouseRightButtonUp">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/> <!-- Header Barra Superior Música -->
                 <RowDefinition Height="*"/>    <!-- Contenido Principal: Sidebar + Vista Dinámica -->
@@ -1844,6 +1844,33 @@
                                 <StackPanel x:Name="PnlHomeSearchHeader" Visibility="Collapsed" Margin="4,4,0,16">
                                     <TextBlock x:Name="TxtHomeSearchTitle" Foreground="#FFFFFF" FontWeight="Bold" FontSize="26" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock x:Name="TxtHomeSearchSummary" Foreground="#B3B3B3" FontSize="13" Margin="0,5,0,0"/>
+                                </StackPanel>
+
+                                <!-- Mezclas automáticas -->
+                                <StackPanel x:Name="PnlHomeMixes" Visibility="Collapsed" Margin="0,0,0,14">
+                                    <TextBlock Text="Mezclas para ti" Style="{StaticResource HomeSectionTitle}" Margin="4,0,0,8"/>
+                                    <ItemsControl x:Name="ItemsHomeMixes" Margin="0,0,-10,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource HomeQuickTile}" Click="HomeMix_Click" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Name}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="62"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="{Binding Color}"><TextBlock Text="{Binding Icon}" Foreground="#FFFFFF" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,8,0">
+                                                            <TextBlock Text="{Binding Name}" Foreground="#FFFFFF" FontWeight="Bold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding CountStr}" Foreground="#B3B3B3" FontSize="12" Margin="0,2,0,0"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
 
                                 <!-- Escuchado recientemente -->
@@ -2813,6 +2840,13 @@
                                                     <TextBlock Text="ALEATORIO"/>
                                                 </StackPanel>
                                             </Button>
+
+                                            <Button x:Name="BtnDetailEnqueue" Margin="12,0,0,0" Padding="14,8" Background="#20FFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" Cursor="Hand" Click="BtnDetailEnqueue_Click" ToolTip="Suena cuando acabe la canción actual, antes de seguir con lo demás">
+                                                <Button.Resources>
+                                                    <Style TargetType="Border"><Setter Property="CornerRadius" Value="24"/></Style>
+                                                </Button.Resources>
+                                                <TextBlock Text="＋  AÑADIR A LA COLA" VerticalAlignment="Center"/>
+                                            </Button>
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
@@ -3068,6 +3102,91 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                        </Grid>
+
+                        <!-- VISTA: COLA DE REPRODUCCIÓN -->
+                        <Grid x:Name="ViewMusicQueue" Margin="24,18" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,14">
+                                <Button x:Name="BtnQueueBack" Content="← Volver" Background="#20FFFFFF" BorderBrush="#33FFFFFF" Foreground="#FFFFFF" FontWeight="Bold" FontSize="11" Padding="12,5" Cursor="Hand" Click="BtnQueueBack_Click"/>
+                                <Button x:Name="BtnQueueClear" DockPanel.Dock="Right" Content="Vaciar tu cola" Background="#20FFFFFF" BorderBrush="#33FFFFFF" Foreground="#FFFFFF" FontWeight="Bold" FontSize="11" Padding="12,5" Cursor="Hand" Click="BtnQueueClear_Click"/>
+                                <TextBlock Text="Cola de reproducción" Foreground="#FFFFFF" FontWeight="Bold" FontSize="20" Margin="16,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <StackPanel x:Name="PnlQueueNow" Grid.Row="1" Margin="0,0,0,8">
+                                <TextBlock Text="Sonando ahora" Foreground="#1DB954" FontWeight="Bold" FontSize="13" Margin="4,0,0,6"/>
+                                <Border Background="#141DB954" BorderBrush="#401DB954" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid Width="40" Height="40" Margin="0,0,12,0">
+                                                        <Border Background="#1A2233" CornerRadius="4"/>
+                                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" Foreground="#FFFFFF" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Artist}" Foreground="#A0AEC0" FontSize="11" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding DurationStr}" Foreground="#A0AEC0" FontSize="12" VerticalAlignment="Center" Margin="12,0"/>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                            <ListBox x:Name="LstMusicQueue" Grid.Row="2" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.ScrollUnit="Pixel" PreviewMouseWheel="MusicList_PreviewMouseWheel">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Margin" Value="0,0,0,2"/>
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Track.Title}"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem"><ContentPresenter HorizontalAlignment="Stretch"/></ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Section}" Visibility="{Binding SectionVisibility}" Foreground="#FFFFFF" FontWeight="Bold" FontSize="13" Margin="4,10,0,6"/>
+                                            <Border Background="#0C101A" BorderBrush="#1A2436" BorderThickness="1" CornerRadius="6" Padding="10,6" Cursor="Hand" MouseLeftButtonUp="QueueRow_MouseLeftButtonUp">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid Width="40" Height="40" Margin="0,0,12,0">
+                                                        <Border Background="#1A2233" CornerRadius="4"/>
+                                                        <Image Source="{Binding Track.Thumbnail}" Stretch="UniformToFill"/>
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Track.Title}" Foreground="#FFFFFF" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Track.Artist}" Foreground="#A0AEC0" FontSize="11" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Track.DurationStr}" Foreground="#A0AEC0" FontSize="12" VerticalAlignment="Center" Margin="12,0"/>
+                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Width="28" Height="28" Margin="4,0,0,0" Style="{StaticResource CircleBtnStyle}" Click="BtnQueueUp_Click" ToolTip="Subir" AutomationProperties.Name="Subir" Visibility="{Binding MoveVisibility}"><TextBlock Text="▲" Foreground="#FFFFFF" FontSize="12"/></Button>
+                                                    <Button Width="28" Height="28" Margin="4,0,0,0" Style="{StaticResource CircleBtnStyle}" Click="BtnQueueDown_Click" ToolTip="Bajar" AutomationProperties.Name="Bajar" Visibility="{Binding MoveVisibility}"><TextBlock Text="▼" Foreground="#FFFFFF" FontSize="12"/></Button>
+                                                    <Button Width="28" Height="28" Margin="4,0,0,0" Style="{StaticResource CircleBtnStyle}" Click="BtnQueuePromote_Click" ToolTip="Reproducir a continuación" AutomationProperties.Name="Reproducir a continuación" Visibility="{Binding PromoteVisibility}"><TextBlock Text="⏭" Foreground="#FFFFFF" FontSize="12"/></Button>
+                                                    <Button Width="28" Height="28" Margin="4,0,0,0" Style="{StaticResource CircleBtnStyle}" Click="BtnQueueRemove_Click" ToolTip="Quitar de la cola" AutomationProperties.Name="Quitar de la cola"><TextBlock Text="✕" Foreground="#FFFFFF" FontSize="12"/></Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock x:Name="TxtQueueEmpty" Grid.Row="2" Visibility="Collapsed" Foreground="#A0AEC0" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Text="No hay nada más en la cola.&#x0a;Haz clic derecho en una canción, álbum o artista y elige «Añadir a la cola»."/>
                         </Grid>
 
                         <!-- ========================================== -->
@@ -3447,9 +3566,12 @@
                     <!-- Derecha: Cola, Mute + Control de Volumen -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
                         <!-- Icono Cola / Playlist -->
-                        <Button x:Name="BtnMusicQueue" Width="30" Height="30" Style="{StaticResource CircleBtnStyle}" FontSize="12" Margin="0,0,8,0" Click="BtnNavMusicTracks_Click" ToolTip="Ver todas las canciones">
+                        <Button x:Name="BtnMusicQueue" Width="30" Height="30" Style="{StaticResource CircleBtnStyle}" FontSize="12" Margin="0,0,8,0" Click="BtnMusicQueue_Click" ToolTip="Cola de reproducción">
                             <TextBlock Text="📑" Foreground="{StaticResource TextMutedBrush}" FontSize="12"/>
                         </Button>
+                        <Border x:Name="MusicQueueBadge" Visibility="Collapsed" Background="#1DB954" CornerRadius="8" Padding="5,1" Margin="-16,-18,8,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock x:Name="TxtMusicQueueBadge" Foreground="#000000" FontWeight="Bold" FontSize="9"/>
+                        </Border>
 
                         <Button x:Name="BtnMusicMute" Width="32" Height="32" Style="{StaticResource CircleBtnStyle}" FontSize="13" Margin="0,0,8,0" Click="BtnMusicMute_Click" ToolTip="Silenciar / Activar sonido (M)">
                             <TextBlock x:Name="TxtMusicMuteIcon" Text="🔊" Foreground="#FFFFFF" FontSize="13"/>

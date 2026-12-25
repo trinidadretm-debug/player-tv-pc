@@ -221,6 +221,80 @@ https://stream.example.com/live/unknown.m3u8
     }
 
     [TestFixture]
+    public class MusicMixesTests
+    {
+        private static MusicTrack Track(string path, bool favorite = false) => new() { FilePath = path, Title = path, IsFavorite = favorite };
+        private static readonly DateTime Now = new(2026, 12, 25);
+
+        [Test]
+        public void MostPlayed_OrdersByPlaysAndSkipsUnplayed()
+        {
+            var stats = new Dictionary<string, PlayerTvPC.Services.MusicPlayStats>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["a"] = new() { Plays = 2, LastPlayed = Now }, ["b"] = new() { Plays = 9, LastPlayed = Now }
+            };
+            var result = PlayerTvPC.Services.MusicMixes.MostPlayed(new[] { Track("a"), Track("B"), Track("c") }, stats, 50);
+            Assert.That(string.Join("", result.Select(t => t.FilePath)), Is.EqualTo("Ba"));
+        }
+
+        [Test]
+        public void Forgotten_NeedsAHeartOrAnOldPlay()
+        {
+            var stats = new Dictionary<string, PlayerTvPC.Services.MusicPlayStats>
+            {
+                ["vieja"] = new() { Plays = 1, LastPlayed = Now.AddDays(-40) },
+                ["ayer"] = new() { Plays = 5, LastPlayed = Now.AddDays(-1) }
+            };
+            var tracks = new[] { Track("vieja"), Track("ayer", true), Track("favorita", true), Track("reciente", true), Track("otra") };
+            var result = PlayerTvPC.Services.MusicMixes.Forgotten(tracks, stats, new[] { "reciente" }, Now, 50);
+            Assert.That(string.Join("|", result.Select(t => t.FilePath)), Is.EqualTo("favorita|vieja"));
+        }
+
+        [Test]
+        public void Build_HidesMixesWithTooFewSongs()
+        {
+            var tracks = Enumerable.Range(0, 6).Select(i => Track("t" + i)).ToList();
+            var added = tracks.ToDictionary(t => t.FilePath, t => Now.AddDays(-int.Parse(t.FilePath[1..])));
+            var mixes = PlayerTvPC.Services.MusicMixes.Build(tracks, new Dictionary<string, PlayerTvPC.Services.MusicPlayStats>(), added, Array.Empty<string>(), Now);
+            Assert.That(string.Join("|", mixes.Select(m => m.Name)), Is.EqualTo("Añadidas hace poco"));
+            Assert.That(mixes[0].Tracks[0].FilePath, Is.EqualTo("t0"));
+        }
+
+        [Test]
+        public void Stats_AndAddedDates_PersistAcrossRestarts()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "ptv_mix_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string file = Path.Combine(dir, "stats.json");
+                var store = new PlayerTvPC.Services.MusicStatsStore(file);
+                store.AddPlay("X", Now).Wait();
+                store.AddPlay("x", Now).Wait();
+                Assert.That(new PlayerTvPC.Services.MusicStatsStore(file).Snapshot()["x"].Plays, Is.EqualTo(2));
+
+                string song = Path.Combine(dir, "a.mp3"), cache = Path.Combine(dir, "added.json");
+                File.WriteAllText(song, "");
+                var first = new PlayerTvPC.Services.MusicAddedDates(cache).Resolve(new[] { song, Path.Combine(dir, "falta.mp3") });
+                Assert.That(first.Count, Is.EqualTo(1));
+                File.SetCreationTime(song, new DateTime(2001, 1, 1));
+                Assert.That(new PlayerTvPC.Services.MusicAddedDates(cache).Resolve(new[] { song })[song], Is.EqualTo(first[song]), "la fecha guardada no se vuelve a leer");
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void RemoveFromShuffle_KeepsCurrentSongAndShiftsIndexes()
+        {
+            var order = new List<int> { 2, 0, 3, 1 };
+            Assert.That(MainWindow.RemoveFromShuffle(order, 1, 3), Is.EqualTo(1));
+            Assert.That(string.Join(",", order), Is.EqualTo("2,0,1"));
+            Assert.That(MainWindow.RemoveFromShuffle(order, 1, 2), Is.EqualTo(0));
+            Assert.That(string.Join(",", order), Is.EqualTo("0,1"));
+        }
+    }
+
+    [TestFixture]
     public class MusicPlaylistStoreTests
     {
         private static string TempFile() => Path.Combine(Path.GetTempPath(), "PlayerTvPC_Tests_" + Guid.NewGuid().ToString("N") + ".json");

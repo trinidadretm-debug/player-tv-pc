@@ -45,6 +45,7 @@ namespace PlayerTvPC
             MusicAlbum album => album.Tracks,
             MusicArtist artist => artist.Tracks,
             MusicPlaylist playlist => TracksOfPlaylist(playlist),
+            Services.MusicMix mix => mix.Tracks,
             _ => null
         };
 
@@ -52,7 +53,12 @@ namespace PlayerTvPC
         private void ShowTrackListsMenu(MusicTrack track, UIElement placementTarget)
         {
             var menu = new ContextMenu { PlacementTarget = placementTarget, Placement = PlacementMode.Bottom };
+            AddTrackListsItems(menu, track);
+            menu.IsOpen = true;
+        }
 
+        private void AddTrackListsItems(ContextMenu menu, MusicTrack track)
+        {
             var favorites = new MenuItem { Header = "♥ Canciones favoritas", IsChecked = track.IsFavorite };
             favorites.Click += (_, _) => ToggleTrackFavorite(track);
             menu.Items.Add(favorites);
@@ -77,8 +83,6 @@ namespace PlayerTvPC
                 if (playlist != null) TogglePlaylistTrack(playlist, track);
             };
             menu.Items.Add(create);
-
-            menu.IsOpen = true;
         }
 
         private void TogglePlaylistTrack(MusicPlaylist playlist, MusicTrack track)
