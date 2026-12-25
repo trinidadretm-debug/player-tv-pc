@@ -194,6 +194,7 @@ namespace PlayerTvPC
             }
 
             if (LstVideoFeed == null) return false;
+            if (HandleContinueRowNavigation(key)) return true;
 
             switch (key)
             {

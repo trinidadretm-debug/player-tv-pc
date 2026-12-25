@@ -3729,6 +3729,51 @@
                     <ScrollViewer x:Name="VideoFeedScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   PreviewMouseWheel="MusicList_PreviewMouseWheel" ScrollChanged="VideoFeedScrollViewer_ScrollChanged">
                         <StackPanel Margin="16,8,16,24">
+                            <!-- Continuar viendo: una fila compacta con lo que quedó a medias -->
+                            <StackPanel x:Name="PnlVideoContinue" Visibility="Collapsed" Margin="0,0,0,10">
+                                <TextBlock Text="Continuar viendo" Foreground="#FFFFFF" FontWeight="Bold" FontSize="16" Margin="6,2,0,2"/>
+                                <ListBox x:Name="LstVideoContinue" Background="Transparent" BorderThickness="0" Padding="0"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                         ItemContainerStyle="{Binding ItemContainerStyle, ElementName=LstVideoFeed}"
+                                         PreviewMouseWheel="MusicList_PreviewMouseWheel">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel IsItemsHost="True"/>
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="{DynamicResource VideoCardWidth}" Height="76" Background="#181818" CornerRadius="10"
+                                                    BorderBrush="#262626" BorderThickness="1" MouseLeftButtonUp="VideoCard_MouseDown">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="131"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="28"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid Background="#111111" ClipToBounds="True">
+                                                        <Image Source="{Binding ThumbnailSource}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                        <Rectangle Height="4" VerticalAlignment="Bottom" Fill="#66FFFFFF"/>
+                                                        <Rectangle Height="4" VerticalAlignment="Bottom" Fill="#FF0033" RenderTransformOrigin="0,0.5">
+                                                            <Rectangle.RenderTransform><ScaleTransform ScaleX="{Binding WatchedFraction, Mode=OneWay}"/></Rectangle.RenderTransform>
+                                                        </Rectangle>
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,2,0">
+                                                        <TextBlock Text="{Binding Title}" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12"
+                                                                   TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding RemainingStr}" Foreground="#AAAAAA" FontSize="11" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2" Content="✕" Foreground="#AAAAAA" Background="Transparent" BorderThickness="0"
+                                                            FontSize="11" Cursor="Hand" VerticalAlignment="Top" Margin="0,4,2,0"
+                                                            Click="BtnContinueRemove_Click" ToolTip="Quitar de Continuar viendo"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+
                             <!-- ListBox de Tarjetas en Cuadrícula -->
                             <ListBox x:Name="LstVideoFeed" Background="Transparent" BorderThickness="0" Padding="0"
                                      SizeChanged="LstVideoFeed_SizeChanged"
@@ -3779,6 +3824,10 @@
                                                       MouseEnter="VideoThumbnail_MouseEnter"
                                                       MouseLeave="VideoThumbnail_MouseLeave">
                                                     <Image Source="{Binding ThumbnailSource}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    <!-- Parte ya vista -->
+                                                    <Rectangle Height="4" VerticalAlignment="Bottom" Fill="#FF0033" RenderTransformOrigin="0,0.5">
+                                                        <Rectangle.RenderTransform><ScaleTransform ScaleX="{Binding WatchedFraction, Mode=OneWay}"/></Rectangle.RenderTransform>
+                                                    </Rectangle>
                                                     <!-- Badge Duración -->
                                                     <Border HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                                             Background="#E6000000" CornerRadius="4" Padding="5,2" Margin="0,0,8,8">
@@ -3979,6 +4028,12 @@
                                                     <!-- Tiempo Transcurrido / Duración (Estilo YouTube) -->
                                                     <TextBlock x:Name="TxtVideoTimeDisplay" Text="0:00 / 0:00" Foreground="#FFFFFF" FontSize="12"
                                                                FontFamily="Segoe UI, Roboto, Arial" VerticalAlignment="Center" Margin="2,0,0,0"/>
+
+                                                    <!-- Solo cuando el vídeo continúa donde se dejó -->
+                                                    <Button x:Name="BtnVideoFromStart" Style="{StaticResource YouTubePlayerBtnStyle}" Width="150" Margin="8,0,0,0"
+                                                            Visibility="Collapsed" Click="BtnVideoFromStart_Click" ToolTip="Volver al principio del vídeo">
+                                                        <TextBlock Text="↺ Desde el principio" Foreground="#FFFFFF" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Button>
                                                 </StackPanel>
 
                                                 <!-- Grupo Derecho (Autoplay, Subtítulos, Configuración, Llenar Pantalla, Mini, Fullscreen) -->
@@ -3991,7 +4046,7 @@
                                                     </Button>
 
                                                     <!-- Subtítulos CC -->
-                                                    <Button x:Name="BtnVideoSubtitles" Style="{StaticResource YouTubePlayerBtnStyle}" Click="BtnVideoSubtitles_Click" ToolTip="Subtítulos (C)">
+                                                    <Button x:Name="BtnVideoSubtitles" Style="{StaticResource YouTubePlayerBtnStyle}" Click="BtnVideoSubtitles_Click" ToolTip="Subtítulos y audio (C)">
                                                         <Border Width="19" Height="13" BorderBrush="#FFFFFF" BorderThickness="1.5" CornerRadius="2" VerticalAlignment="Center">
                                                             <TextBlock Text="CC" Foreground="#FFFFFF" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Border>

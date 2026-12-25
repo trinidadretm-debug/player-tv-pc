@@ -148,6 +148,7 @@ namespace PlayerTvPC.Services
         private Dictionary<string, List<Programme>> ParseXmltvReader(TextReader textReader)
         {
             var result = new Dictionary<string, List<Programme>>(StringComparer.OrdinalIgnoreCase);
+            var channelDisplayNames = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -158,7 +159,6 @@ namespace PlayerTvPC.Services
                 };
 
                 using var reader = XmlReader.Create(textReader, settings);
-                var channelDisplayNames = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
                 string currentChannelTagId = string.Empty;
                 Programme? currentProg = null;
                 string currentChannelId = string.Empty;
@@ -250,27 +250,28 @@ namespace PlayerTvPC.Services
                             break;
                     }
                 }
-
-                foreach (var list in result.Values) CompleteStopTimes(list);
-
-                // Indexar también por nombres para permitir búsqueda por display-name
-                foreach (var kvp in channelDisplayNames)
-                {
-                    if (result.TryGetValue(kvp.Key, out var progs))
-                    {
-                        foreach (var name in kvp.Value)
-                        {
-                            if (!result.ContainsKey(name))
-                            {
-                                result[name] = progs;
-                            }
-                        }
-                    }
-                }
             }
             catch (Exception ex)
             {
                 App.LogCrash("XmltvParserService.ParseXmltvReader", ex);
+            }
+
+            // Fuera del try: si la guía llegó cortada, lo que sí se leyó se aprovecha igual
+            foreach (var list in result.Values) CompleteStopTimes(list);
+
+            // Indexar también por nombres para permitir búsqueda por display-name
+            foreach (var kvp in channelDisplayNames)
+            {
+                if (result.TryGetValue(kvp.Key, out var progs))
+                {
+                    foreach (var name in kvp.Value)
+                    {
+                        if (!result.ContainsKey(name))
+                        {
+                            result[name] = progs;
+                        }
+                    }
+                }
             }
 
             return result;

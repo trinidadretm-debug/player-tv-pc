@@ -3037,6 +3037,13 @@ namespace PlayerTvPC
                     return;
                 }
 
+                if (e.Key == Key.C && VideoWatchPanel.Visibility == Visibility.Visible)
+                {
+                    ShowVideoTracksMenu();
+                    e.Handled = true;
+                    return;
+                }
+
                 if (e.Key == Key.F || e.Key == Key.F11)
                 {
                     ToggleVideoFullscreen();
@@ -3789,6 +3796,7 @@ namespace PlayerTvPC
             _isClosedCleanly = true;
             try
             {
+                FinishVideoProgress();
                 _visualizerTimer.Stop();
                 try { _audioVisualizer?.Dispose(); } catch { }
                 _audioVisualizer = null;
@@ -7152,6 +7160,7 @@ namespace PlayerTvPC
                         ApplyVideoFill();
                         ApplyVideoRoundedCorners();
                         EnsureVideoEqualizer();
+                        ApplySubtitlePreference();
                     });
                 };
 
@@ -7185,6 +7194,11 @@ namespace PlayerTvPC
                     {
                         _isVideoPlaying = false;
                         if (TxtVideoPlayPauseIcon != null) TxtVideoPlayPauseIcon.Text = "▶";
+                        if (_playingVideo != null)
+                        {
+                            _videoLibraryService.ClearProgress(_playingVideo);
+                            _playingVideo = null; // terminado: ya no hay nada que continuar
+                        }
                         // Auto-reproducir siguiente vídeo si autoplay está activo
                         if (_currentVideo != null && _isVideoAutoplay && LstRelatedVideos != null && LstRelatedVideos.Items.Count > 0)
                         {
@@ -7328,6 +7342,7 @@ namespace PlayerTvPC
             {
                 if (!_isVideoModeActive) return;
                 _isVideoModeActive = false;
+                FinishVideoProgress();
                 _currentVideo = null; // un enlace que aún se esté resolviendo no debe empezar a sonar después
                 StopHoverPreview();
 
@@ -7432,6 +7447,7 @@ namespace PlayerTvPC
                     if (qId != _videoSearchQueryId || LstVideoFeed == null) return;
 
                     BuildVideoCategoryChips(groups);
+                    RefreshContinueRow();
                     _currentFilteredVideos = list;
 
                     if (LstVideoFeed.ItemsSource != _pagedVideoFeed)
@@ -7861,6 +7877,7 @@ namespace PlayerTvPC
                 return;
             }
 
+            FinishVideoProgress(); // el que estaba abierto se queda donde iba
             _currentVideo = video;
             _videoDurationSaved = false;
             _videoLibraryService.AddToHistory(video);
@@ -7982,6 +7999,17 @@ namespace PlayerTvPC
                 media.AddOption(":network-caching=600");
                 media.AddOption(":live-caching=600");
                 media.AddOption(":clock-jitter=0");
+
+                _playingVideo = _currentVideo;
+                var progress = _playingVideo == null ? null : _videoLibraryService.GetProgress(_playingVideo);
+                if (progress != null)
+                {
+                    long startMs = Math.Max(0, progress.PositionMs - ResumeRewindMs);
+                    media.AddOption(FormattableString.Invariant($":start-time={startMs / 1000.0:0.###}"));
+                }
+                BtnVideoFromStart.Visibility = progress != null ? Visibility.Visible : Visibility.Collapsed;
+                if (isLocal) AttachSubtitleFiles(media, url);
+
                 if (!string.IsNullOrWhiteSpace(audioUrl))
                 {
                     media.AddOption($":input-slave={audioUrl}");
@@ -8013,6 +8041,7 @@ namespace PlayerTvPC
 
         private void CloseWatchPage()
         {
+            FinishVideoProgress();
             _currentVideo = null; // un enlace que aún se esté resolviendo no debe empezar a sonar después
             if (_isVideoFullscreen)
             {
@@ -8039,6 +8068,7 @@ namespace PlayerTvPC
 
             VideoWatchPanel.Visibility = Visibility.Collapsed;
             VideoFeedPanel.Visibility = Visibility.Visible;
+            RefreshContinueRow();
             RestoreKeyboardFocus();
         }
 
@@ -8063,9 +8093,9 @@ namespace PlayerTvPC
             }
             else
             {
-                // VLC no reanuda un vídeo terminado si no se detiene antes
-                if (_videoMediaPlayer.State == VLCState.Ended) _videoMediaPlayer.Stop();
-                _videoMediaPlayer.Play();
+                // VLC no reanuda un vídeo terminado: se abre de nuevo, desde el principio
+                if (_videoMediaPlayer.State == VLCState.Ended && _currentVideo != null) PlayVideo(_currentVideo);
+                else _videoMediaPlayer.Play();
             }
         }
 
@@ -8369,6 +8399,8 @@ namespace PlayerTvPC
 
             if (length > 0)
             {
+                TrackVideoProgress(time, length);
+
                 // Guardar la duración real del vídeo la primera vez que el reproductor la conoce
                 if (!_videoDurationSaved && _currentVideo != null)
                 {
@@ -8487,17 +8519,6 @@ namespace PlayerTvPC
             if (BtnVideoAutoplay != null)
             {
                 BtnVideoAutoplay.ToolTip = _isVideoAutoplay ? "Reproducción automática (activada)" : "Reproducción automática (desactivada)";
-            }
-        }
-
-        private void BtnVideoSubtitles_Click(object sender, RoutedEventArgs e)
-        {
-            if (_videoMediaPlayer == null) return;
-            // Los identificadores de pista no son 0, 1, 2...: se recorre la lista real (incluye "desactivar", -1)
-            var ids = _videoMediaPlayer.SpuDescription.Select(t => t.Id).ToList();
-            if (ids.Count > 0)
-            {
-                _videoMediaPlayer.SetSpu(ids[(ids.IndexOf(_videoMediaPlayer.Spu) + 1) % ids.Count]);
             }
         }
 

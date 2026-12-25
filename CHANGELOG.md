@@ -1,5 +1,17 @@
 # Cambios
 
+## 1.1.4
+
+**Video**
+- Nuevo: «Continuar viendo». Cada película guarda el minuto en que la dejas y se retoma desde ahí. Las que tienes a medias salen en una fila al principio, con lo que les falta.
+- Nuevo: barra roja en las miniaturas con la parte ya vista, y botón «Desde el principio» en el reproductor.
+- Nuevo: carga sola los subtítulos que estén junto al video o en su carpeta «Subs», con el español primero.
+- Nuevo: menú de subtítulos y audio (botón CC o tecla C) para elegir idioma, quitarlos o cargar un archivo.
+- La fila «Continuar viendo» también se maneja con el mando.
+
+**TV**
+- Si una guía llega cortada del servidor, se aprovecha todo lo que sí llegó.
+
 ## 1.1.3
 
 Primera versión publicada en GitHub. Revisión completa del código, con estas correcciones:

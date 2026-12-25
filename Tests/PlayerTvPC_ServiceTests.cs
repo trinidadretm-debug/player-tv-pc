@@ -889,6 +889,16 @@ https://stream.example.com/disco89.mp3";
         }
 
         [Test]
+        public void Xmltv_TruncatedGuide_KeepsWhatWasRead()
+        {
+            var dict = new XmltvParserService().ParseXmltvContent(@"<tv><channel id=""x""><display-name>Canal X</display-name></channel>
+<programme start=""20260925120000 +0000"" channel=""x""><title>A</title></programme>
+<programme start=""20260925130000 +0000"" stop=""20260925140000 +0000"" channel=""x""><title>B</title></programme>
+<programme start=""202609251");
+            Assert.That(string.Join("|", dict["Canal X"].Select(p => p.Title)), Is.EqualTo("A|B"));
+        }
+
+        [Test]
         public void Channel_CurrentAndNext_IgnoreFinishedProgrammes()
         {
             var now = new DateTime(2026, 9, 25, 12, 0, 0);
@@ -925,6 +935,79 @@ https://stream.example.com/disco89.mp3";
             Assert.That(MainWindow.FormatVideoTime(61000), Is.EqualTo("01:01"));
             Assert.That(VideoLibraryService.FormatDuration(TimeSpan.FromSeconds(25 * 3600 + 61)), Is.EqualTo("25:01:01"));
             Assert.That(VideoLibraryService.FormatDuration(TimeSpan.FromSeconds(61)), Is.EqualTo("1:01"));
+        }
+    }
+
+    [TestFixture]
+    public class VideoProgressTests
+    {
+        private static void InTempDir(Action<string> test)
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "PlayerTvPC_Tests_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try { test(dir); }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void Progress_SurvivesRestartAndDriveLetterChange() => InTempDir(dir =>
+        {
+            string file = Path.Combine(dir, "p.json");
+            new VideoProgressStore(file).Set(@"X:\Pelis\a.mkv", 600_000, 6_000_000);
+            Assert.That(new VideoProgressStore(file).Get(@"Y:\Pelis\a.mkv")?.PositionMs, Is.EqualTo(600_000));
+        });
+
+        [Test]
+        public void Progress_OnlyKeepsWhatIsHalfWatched() => InTempDir(dir =>
+        {
+            var store = new VideoProgressStore(Path.Combine(dir, "p.json"));
+            Assert.That(store.Set("a", 10_000, 6_000_000), Is.Null, "recién empezado");
+            Assert.That(store.Set("a", 60_000, 90_000), Is.Null, "clip corto");
+            Assert.That(store.Set("a", 600_000, 6_000_000), Is.Not.Null);
+            Assert.That(store.Set("a", 5_900_000, 6_000_000), Is.Null, "terminado");
+            Assert.That(store.Get("a"), Is.Null);
+        });
+
+        [Test]
+        public void Progress_MostRecentFirstAndWithoutRepeats() => InTempDir(dir =>
+        {
+            var store = new VideoProgressStore(Path.Combine(dir, "p.json"));
+            foreach (string url in new[] { "a", "b", "a" })
+            {
+                store.Set(url, 600_000, 6_000_000);
+                System.Threading.Thread.Sleep(20);
+            }
+            Assert.That(string.Join("|", store.Recent().Select(p => p.VideoUrl)), Is.EqualTo("a|b"));
+        });
+
+        [Test]
+        public void Subtitles_FindsOnlyTheOnesOfTheVideoSpanishFirst() => InTempDir(dir =>
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "Subs"));
+            foreach (string f in new[] { "Saga 1.en.srt", "Saga 1.es.srt", "Saga 10.srt", "Saga 1.txt", @"Subs\Saga 1.ass" })
+                File.WriteAllText(Path.Combine(dir, f), "");
+            var names = SubtitleFinder.Find(Path.Combine(dir, "Saga 1.mkv")).Select(Path.GetFileName).ToList();
+            Assert.That(names[0], Is.EqualTo("Saga 1.es.srt"));
+            Assert.That(string.Join("|", names.OrderBy(n => n)), Is.EqualTo("Saga 1.ass|Saga 1.en.srt|Saga 1.es.srt"));
+        });
+
+        [Test]
+        public void TrackLabel_IsReadable()
+        {
+            Assert.That(MainWindow.TrackLabel("Track 2 - [Spanish]", 2), Is.EqualTo("Español"));
+            Assert.That(MainWindow.TrackLabel("Latino - [Spanish]", 1), Is.EqualTo("Latino - [Español]"));
+            Assert.That(MainWindow.TrackLabel("Español Latino - [Spanish]", 1), Is.EqualTo("Español Latino"));
+            Assert.That(MainWindow.TrackLabel("Track 1", 1), Is.EqualTo("Pista 1"));
+        }
+
+        [Test]
+        public void RemainingText_DependsOnWhatIsLeft()
+        {
+            var video = new VideoItem();
+            video.SetProgress(600_000, 6_000_000);
+            Assert.That(video.RemainingStr, Is.EqualTo("Quedan 1 h 30 min"));
+            video.SetProgress(0, 0);
+            Assert.That(video.RemainingStr, Is.EqualTo(""));
         }
     }
 }

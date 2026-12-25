@@ -28,6 +28,8 @@ namespace PlayerTvPC.Services
         private readonly object _historySaveLock = new();
         private readonly object _librarySaveLock = new();
 
+        private readonly VideoProgressStore _progress;
+
         public event Action? LibraryChanged;
 
         /// <param name="storageDir">Carpeta de datos; por defecto %LOCALAPPDATA%\PlayerTvPC\Videos (los tests usan una temporal)</param>
@@ -43,6 +45,7 @@ namespace PlayerTvPC.Services
             _favoritesPath = Path.Combine(_storageDir, "videos_favorites.json");
             _historyPath = Path.Combine(_storageDir, "videos_history.json");
             _customVideosPath = Path.Combine(_storageDir, "custom_videos.json");
+            _progress = new VideoProgressStore(Path.Combine(_storageDir, "videos_progress.json"));
         }
 
         public async Task LoadLibraryAsync()
@@ -95,6 +98,8 @@ namespace PlayerTvPC.Services
                             {
                                 v.IsFavorite = IsStoredFavorite(v);
                             }
+
+                            foreach (var p in _progress.Recent()) ShowProgress(p.VideoUrl, p);
                         }
                     }
                     _isLibraryReady = readOk;
@@ -254,6 +259,7 @@ namespace PlayerTvPC.Services
             {
                 _history.RemoveAll(v => v.VideoUrl.Equals(video.VideoUrl, StringComparison.OrdinalIgnoreCase));
             }
+            _progress.Clear(video.VideoUrl);
             SaveCustomVideos();
             SaveHistory();
             LibraryChanged?.Invoke();
@@ -344,11 +350,52 @@ namespace PlayerTvPC.Services
             return relative.Length > 0 ? relative : null;
         }
 
-        private static bool IsSameVideo(VideoItem a, VideoItem b)
+        private static bool IsSameVideo(VideoItem a, VideoItem b) => IsSameUrl(a.VideoUrl, b.VideoUrl);
+
+        internal static bool IsSameUrl(string a, string b)
         {
-            if (string.Equals(a.VideoUrl, b.VideoUrl, StringComparison.OrdinalIgnoreCase)) return true;
-            string? key = GetPortablePathKey(a.VideoUrl);
-            return key != null && key.Equals(GetPortablePathKey(b.VideoUrl), StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return true;
+            string? key = GetPortablePathKey(a);
+            return key != null && key.Equals(GetPortablePathKey(b), StringComparison.OrdinalIgnoreCase);
+        }
+
+        // --- Continuar viendo ---
+        public VideoProgress? GetProgress(VideoItem video) => _progress.Get(video.VideoUrl);
+
+        public void SaveProgress(VideoItem video, long positionMs, long lengthMs) =>
+            ShowProgress(video.VideoUrl, _progress.Set(video.VideoUrl, positionMs, lengthMs));
+
+        public void ClearProgress(VideoItem video)
+        {
+            _progress.Clear(video.VideoUrl);
+            ShowProgress(video.VideoUrl, null);
+        }
+
+        /// <summary>Vídeos a medias que siguen en la biblioteca o en el historial, del más reciente al más antiguo.</summary>
+        public List<VideoItem> GetContinueWatching(int max)
+        {
+            lock (_allVideos)
+            lock (_history)
+            {
+                return _progress.Recent()
+                    .Select(p => _allVideos.Concat(_history).FirstOrDefault(v => IsSameUrl(v.VideoUrl, p.VideoUrl)))
+                    .OfType<VideoItem>()
+                    .Take(max)
+                    .ToList();
+            }
+        }
+
+        // La biblioteca y el historial pueden tener objetos distintos del mismo vídeo
+        private void ShowProgress(string videoUrl, VideoProgress? progress)
+        {
+            lock (_allVideos)
+            lock (_history)
+            {
+                foreach (var v in _allVideos.Concat(_history))
+                {
+                    if (IsSameUrl(v.VideoUrl, videoUrl)) v.SetProgress(progress?.PositionMs ?? 0, progress?.LengthMs ?? 0);
+                }
+            }
         }
 
         private bool IsStoredFavorite(VideoItem video)

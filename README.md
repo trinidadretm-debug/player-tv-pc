@@ -9,7 +9,7 @@ Reproductor para Windows que reúne TV en vivo con guía de programación, radio
 - **TV:** unos 9.700 canales incluidos, agrupados por país, con guía de programación (EPG), vista previa, buscador y favoritos.
 - **Radio:** más de 450 emisoras, sobre todo dominicanas, con estado de la señal, ecualizador y visualizador.
 - **Música:** tu carpeta de MP3 ordenada por artistas, álbumes y géneros, con listas propias, favoritos, repetición y modo aleatorio.
-- **Video:** carpetas del equipo y enlaces web, con miniaturas, historial y ficha de la película (opcional, con tu clave de TMDB).
+- **Video:** carpetas del equipo y enlaces web, con «Continuar viendo», subtítulos y audio a elegir, historial y ficha de la película (opcional, con tu clave de TMDB).
 - **Listas propias:** añade listas M3U o M3U8 desde un archivo o una dirección, cada una con su guía XMLTV.
 - **Mando a distancia:** compatible con mandos USB y Air Mouse.
 

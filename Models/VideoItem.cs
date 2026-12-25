@@ -38,6 +38,25 @@ namespace PlayerTvPC.Models
         public bool IsLive { get; set; } = false;
         public bool IsLocalFile { get; set; } = false;
 
+        /// <summary>Parte ya vista (0 a 1); 0 si no está a medias.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public double WatchedFraction { get; private set; }
+
+        /// <summary>"Quedan 35 min", para la fila Continuar viendo.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string RemainingStr { get; private set; } = "";
+
+        public void SetProgress(long positionMs, long lengthMs)
+        {
+            WatchedFraction = lengthMs > 0 ? Math.Clamp((double)positionMs / lengthMs, 0, 1) : 0;
+            var left = TimeSpan.FromMilliseconds(Math.Max(0, lengthMs - positionMs));
+            RemainingStr = WatchedFraction <= 0 ? ""
+                : left.TotalHours >= 1 ? $"Quedan {(int)left.TotalHours} h {left.Minutes} min"
+                : $"Quedan {Math.Max(1, (int)Math.Round(left.TotalMinutes))} min";
+            OnPropertyChanged(nameof(WatchedFraction));
+            OnPropertyChanged(nameof(RemainingStr));
+        }
+
         private System.Windows.Media.ImageSource? _thumbnailSource;
         private bool _isThumbnailQueued = false;
 
